@@ -98,8 +98,10 @@ skies, and bakes rough light, which takes about ten minutes. Leave out `--draft`
 | [docs/maps.md](docs/maps.md) | How the maps are designed |
 | [tools/mapkit/README.md](tools/mapkit/README.md) | How to write a map |
 
-## Credits
+## Licence and credits
+
+Strafe is under the [MIT licence](LICENSE). The work of others in it keeps its own licence, and
+[THIRD_PARTY.md](THIRD_PARTY.md) lists it.
 
 Strafe is not affiliated with Valve and contains no code or files by Valve. Counter-Strike is a trademark of Valve
 Corporation. The importer uses the public map list of Momentum Mod, which is not affiliated with Strafe either.
-[THIRD_PARTY.md](THIRD_PARTY.md) names the work of others in the game.
