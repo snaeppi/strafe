@@ -14,8 +14,7 @@ inline constexpr int kSurfaces = 4;    // bhop::bmap::SurfaceKind
 inline constexpr int kVariations = 6;  // of each sound that repeats a lot
 
 struct SoundBank {
-    std::array<std::array<Sample, kVariations>, kSurfaces> step;
-    std::array<std::array<Sample, kVariations>, kSurfaces> land;
+    std::array<std::array<Sample, kVariations>, kSurfaces> land;  // and, played more quietly, steps
     std::array<Sample, kVariations> jump;
     Sample thump;  // weight under a hard landing
     Sample start, checkpoint, checkpointAhead, checkpointBehind, finish, personalBest, reset, save;

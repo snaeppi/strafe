@@ -22,6 +22,12 @@ struct Recording {
         for (size_t i = size_t(from * kSampleRate); i < left.size(); ++i) p = std::max({p, std::abs(left[i]), std::abs(right[i])});
         return p;
     }
+    float loudness(float from = 0) const {  // in decibels
+        double sum = 0;
+        const size_t begin = size_t(from * kSampleRate);
+        for (size_t i = begin; i < left.size(); ++i) sum += double(left[i]) * double(left[i]) + double(right[i]) * double(right[i]);
+        return float(10 * std::log10(sum / double(2 * (left.size() - begin)) + 1e-12));
+    }
     // A click is a jump that the surrounding sound does not explain.
     float sharpest(float from, float to) const {
         float p = 0;
@@ -46,7 +52,6 @@ TEST(every_sound_starts_and_ends_at_silence) {
         CHECK(std::abs(s.front().left) < 1e-6f && std::abs(s.back().left) < 1e-6f);
         for (const Stereo& x : s) CHECK(std::isfinite(x.left) && std::abs(x.left) <= 1 && std::abs(x.right) <= 1);
     };
-    for (const auto& set : bank.step) for (const Sample& s : set) check(s);
     for (const auto& set : bank.land) for (const Sample& s : set) check(s);
     for (const Sample& s : bank.jump) check(s);
     for (const Sample* s : {&bank.thump, &bank.start, &bank.checkpoint, &bank.checkpointAhead, &bank.checkpointBehind, &bank.finish,
@@ -84,6 +89,49 @@ TEST(wind_and_surf_change_without_clicks) {
         CHECK(r.sharpest(3, 6.5f) <= steady * 1.25f);
         CHECK(r.peak(5.9f) < 2e-3f);  // a paused world is silent
     }
+}
+
+// Contact with a ramp colours the wind. It never drowns it, whatever the ramp is made of.
+TEST(surfing_stays_below_the_wind) {
+    Mixer mixer;
+    const auto hear = [&](float Volumes::*mute, bhop::bmap::SurfaceKind surface, float speed) {
+        Volumes volumes;
+        volumes.music = volumes.*mute = 0;
+        mixer.setVolumes(volumes);
+        mixer.setScene({.speed = speed, .surf = 1, .surfTilt = 0, .surface = surface, .audible = true});
+        Recording r;
+        r.add(mixer, 7);
+        return r.loudness(1);
+    };
+    for (const float speed : {1500.0f, 2500.0f}) {
+        const float wind = hear(&Volumes::effects, {}, speed), stone = hear(&Volumes::wind, {}, speed);
+        for (int i = 0; i < kSurfaces; ++i) {
+            const float surf = hear(&Volumes::wind, bhop::bmap::SurfaceKind(i), speed);
+            CHECK(surf < wind);
+            CHECK(std::abs(surf - stone) < 2);
+        }
+    }
+}
+
+TEST(a_hop_is_one_soft_contact) {
+    Mixer mixer;
+    mixer.setVolumes(kOnly(&Volumes::effects));
+    const auto hear = [&](bool land, bool jump, bhop::bmap::SurfaceKind surface) {
+        mixer.setScene({.speed = 300, .surf = 0, .surfTilt = 0, .surface = surface, .audible = true});
+        Recording silence, r;
+        silence.add(mixer, 2);
+        for (int i = 0; i < 24; ++i) {
+            if (land) mixer.play(Cue::Land, 300, surface);
+            r.add(mixer, 0.008f);
+            if (jump) mixer.play(Cue::Jump);
+            r.add(mixer, 0.7f);
+        }
+        return r.loudness();
+    };
+    const float landing = hear(true, false, {}), hop = hear(true, true, {}), jump = hear(false, true, {});
+    CHECK(hop < landing + 0.8f);  // the push only trails the landing
+    CHECK(jump > -60);            // but a jump from standing is heard
+    for (int i = 0; i < kSurfaces; ++i) CHECK(std::abs(hear(true, false, bhop::bmap::SurfaceKind(i)) - landing) < 2.5f);
 }
 
 TEST(music_starts_softly_and_keeps_going) {

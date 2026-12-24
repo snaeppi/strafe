@@ -90,6 +90,17 @@ private:
     float k_ = 1, a1_ = 0, a2_ = 0, a3_ = 0, s1_ = 0, s2_ = 0;
 };
 
+// Slow random motion around zero, mostly within -1 to 1.
+class Wander {
+public:
+    explicit Wander(float hz) : first_(hz), second_(hz), gain_(std::sqrt(12 / (1 - std::exp(-kTau * hz / kSampleRate)))) {}
+    float operator()(Random& random) { return std::clamp(second_(first_(random.noise() * gain_)), -2.2f, 2.2f); }
+
+private:
+    LowPass first_, second_;
+    float gain_;
+};
+
 class PinkNoise {
 public:
     explicit PinkNoise(uint32_t seed) : random_(seed) {}

@@ -46,10 +46,10 @@ const Sample& Mixer::vary(const std::array<Sample, kVariations>& set) {
     return set[size_t(lastVariation_)];
 }
 
-void Mixer::startVoice(const Sample& sample, Bus bus, float level, float rate, float side, float send) {
+void Mixer::startVoice(const Sample& sample, Bus bus, float level, float rate, float side, float send, float delay) {
     for (Voice& v : voices_) {
         if (v.sample) continue;
-        v = {.sample = &sample, .position = 0, .rate = rate, .left = level * (1 - std::max(side, 0.0f)),
+        v = {.sample = &sample, .position = -double(delay * kSampleRate), .rate = rate, .left = level * (1 - std::max(side, 0.0f)),
              .right = level * (1 + std::min(side, 0.0f)), .send = send, .bus = bus};
         return;
     }
@@ -61,14 +61,17 @@ void Mixer::start(const Message& m) {
     const float side = random_.range(-0.18f, 0.18f);
     switch (m.cue) {
         case Cue::Step:
-            return startVoice(vary(bank_.step[surface]), Bus::World, 0.3f * level * m.strength, loose, side, 0.1f);
+            return startVoice(vary(bank_.land[surface]), Bus::World, 0.15f * level * m.strength, loose * 1.06f, side, 0.1f);
         case Cue::Jump:
-            return startVoice(vary(bank_.jump), Bus::World, 0.26f * level, loose, side, 0.08f);
+            // In a hop the landing is the sound, and the push only trails it.
+            if (float(clock_ - landedAt_) < 0.06f * kSampleRate) return startVoice(vary(bank_.jump), Bus::World, 0.085f * level, loose, side, 0.1f, 0.055f);
+            return startVoice(vary(bank_.jump), Bus::World, 0.17f * level, loose, side, 0.1f);
         case Cue::Land: {
             // m.strength is the impact speed. A normal hop lands at about 300.
             const float hard = rise(m.strength, 200, 1100);
-            startVoice(vary(bank_.land[surface]), Bus::World, (0.24f + 0.5f * hard) * level, loose * (1 - 0.16f * hard), side, 0.12f + 0.15f * hard);
-            if (hard > 0.12f) startVoice(bank_.thump, Bus::World, 0.75f * hard, 1.1f - 0.25f * hard, 0, 0.15f);
+            landedAt_ = clock_;
+            startVoice(vary(bank_.land[surface]), Bus::World, (0.24f + 0.57f * hard) * level, loose * (1 - 0.14f * hard), side, 0.12f + 0.12f * hard);
+            if (hard > 0.3f) startVoice(bank_.thump, Bus::World, 0.45f * (hard - 0.3f), 1 - 0.2f * hard, 0, 0.15f);
             return;
         }
         case Cue::Start: return startVoice(bank_.start, Bus::Menu, 0.5f, 1, 0, 0.25f);
@@ -104,40 +107,42 @@ Stereo Mixer::playWind(float speed) {
            (gust * 0.55f);
 }
 
+// A sole gliding over the ramp: dark and smooth, only its pressure and colour drift. It stays below the wind.
 Stereo Mixer::playSurf(float speed) {
     const float touching = surf_.load(std::memory_order_relaxed);
-    surfAttack_ = touching > surfLevel_ ? surfAttack_ : Smooth{0.025f, surfLevel_};
-    surfRelease_ = touching > surfLevel_ ? Smooth{0.11f, surfLevel_} : surfRelease_;
-    surfLevel_ = touching > surfLevel_ ? surfAttack_(touching) : surfRelease_(touching);
-
+    surfLevel_ += (touching - surfLevel_) / ((touching > surfLevel_ ? 0.07f : 0.2f) * kSampleRate);
+    const float tilt = smoothTilt_(surfTilt_.load(std::memory_order_relaxed)) * 0.4f;
     const uint32_t surface = surface_.load(std::memory_order_relaxed);
     float mix[kSurfaces];
     for (uint32_t i = 0; i < kSurfaces; ++i) mix[i] = surfaceMix_[i](surfLevel_ > 0.001f && i == surface ? 1.0f : 0.0f);
-    const float s = std::sqrt(rise(speed, 60, 2600));
-    if (surfLevel_ < 1e-4f) return {};
+    if (surfLevel_ < 1e-4f && touching == 0) return {};
 
-    const auto [stone, metal, glass, wood] = mix;
+    const float s = std::sqrt(rise(speed, 60, 2600));
+    const float pressure = surfPressure_(surfRandom_), shift = surfShift_(surfRandom_), grain = surfGrain_(surfRandom_), colour = surfColour_(surfRandom_);
     if (control_ == 0) {
-        surfLow_.set(130 + 190 * s, 0.9f);
-        surfMid_.set(420 + 950 * s, 0.7f + 0.5f * metal);
-        const float bright = 2300 + 2600 * s + 1500 * glass - 700 * wood;
-        surfHighLeft_.set(bright, 0.8f), surfHighRight_.set(bright * 1.06f, 0.8f);
+        const float move = std::exp(0.12f * colour + 0.05f * shift);
+        for (int i = 0; i < 2; ++i) {
+            const float wide = float(i);
+            surfSides_[i].low.set((260 + 160 * s) * (1 + 0.05f * wide) * move, 0.6f);
+            surfSides_[i].mid.set((560 + 620 * s) * (1 + 0.06f * wide) * move, 0.6f);
+            surfSides_[i].soft.set(1100 + 1100 * s, 0.6f);
+        }
         constexpr float kMetalHz[] = {417, 743, 1187}, kGlassHz[] = {1810, 2960, 4270};
         for (size_t i = 0; i < 3; ++i) {
             metalRing_[i].set(kMetalHz[i] * (0.94f + 0.12f * s), 24);
             glassRing_[i].set(kGlassHz[i] * (0.94f + 0.12f * s), 30);
         }
     }
-    const float x = hiss_.noise(), y = hiss_.noise();
-    const float rough = std::clamp(0.55f + 9.0f * std::abs(grain_(hiss_.noise())), 0.0f, 1.6f);
-    float ring = 0;
-    for (size_t i = 0; i < 3; ++i) ring += metalRing_[i](x).band * metal * 2.4f + glassRing_[i](x).band * glass * 1.5f;
-    ring += woodRing_(x).band * wood * 1.9f;
-    const float body = surfLow_(x).band * 1.1f + surfMid_(x).band * 0.55f * rough + ring;
-    const float level = surfLevel_ * (0.1f + 0.9f * s) * 0.6f;
-    const float high = 0.26f * (stone + 0.6f * metal + 0.8f * glass + 0.4f * wood) * rough * s;
-    const Stereo wide{body + surfHighLeft_(x).band * high, body + surfHighRight_(y).band * high};
-    const float tilt = smoothTilt_(surfTilt_.load(std::memory_order_relaxed)) * 0.45f;
+    const float left = surfLeft_(), right = 0.7f * left + 0.71f * surfRight_();
+    const float low = std::exp(0.2f * pressure + 0.12f * shift), mid = std::exp(0.25f * pressure + 0.2f * shift + 0.1f * grain);
+
+    // Metal, glass and wood answer a little. The same soft filter keeps their tones from standing out.
+    float ring = woodRing_(left).band * mix[3] * 0.6f;
+    for (size_t i = 0; i < 3; ++i) ring += metalRing_[i](left).band * mix[1] * 0.8f + glassRing_[i](left).band * mix[2] * 0.8f;
+
+    const auto side = [&](float x, SurfSide& f) { return f.cut(f.soft(f.low(x).band * low + f.mid(x).band * mid + ring).low).high; };
+    const Stereo wide{side(left, surfSides_[0]), side(right, surfSides_[1])};
+    const float level = surfLevel_ * (0.15f + 0.85f * s) * 0.158f;
     return Stereo{wide.left * (1 - std::max(tilt, 0.0f)), wide.right * (1 + std::min(tilt, 0.0f))} * level;
 }
 
@@ -162,6 +167,10 @@ void Mixer::render(float* left, float* right, int frames) {
 
         for (Voice& v : voices_) {
             if (!v.sample) continue;
+            if (v.position < 0) {
+                v.position += 1;
+                continue;
+            }
             const size_t at = size_t(v.position);
             if (at + 1 >= v.sample->size()) {
                 v.sample = nullptr;
@@ -180,6 +189,7 @@ void Mixer::render(float* left, float* right, int frames) {
         left[i] = out.left;
         right[i] = out.right;
         control_ = (control_ + 1) % kControlInterval;
+        ++clock_;
     }
     silent_ = !running && smoothRunning_.value() < 1e-4f;
 }

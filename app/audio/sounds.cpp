@@ -67,18 +67,70 @@ void addModes(Sample& out, Random& random, float at, std::span<const Mode> modes
     }
 }
 
-// Loose grit moving under a shoe: many tiny clicks that thin out.
-void addGrit(Sample& out, Random& random, float at, float length, float hz, float level) {
-    reserve(out, at + length + 0.05f);
-    Filter filter(hz, 1.1f);
-    const size_t begin = samples(at), n = samples(length + 0.05f);
-    float grain = 0, side = 0;
-    for (size_t i = 0; i < n; ++i) {
-        const float t = float(i) / kSampleRate / length;
-        if (t < 1 && random.unit() < 0.022f * (1 - t)) grain = random.range(0.3f, 1), side = random.range(-0.6f, 0.6f);
-        grain *= 0.985f;
-        out[begin + i] += pan(filter(random.noise() * grain).band * level, side);
+float hump(float x) { return x <= 0 || x >= 1 ? 0 : 0.5f - 0.5f * std::cos(kTau * x); }
+
+// The dull part of a contact: a push of `width` seconds against something heavy and well damped.
+void addWeight(Sample& out, float at, float width, float hz, float q, float level) {
+    constexpr float kLength = 0.34f;
+    reserve(out, at + kLength + 0.01f);
+    Filter body(hz, q);
+    LowPass soft(hz * 4);
+    for (size_t i = 0, begin = samples(at); i < samples(kLength); ++i) {
+        const float x = soft(body(hump(float(i) / samples(width))).band) * level;
+        out[begin + i] += {x, x};
     }
+}
+
+// The audible part: noise that lasts as long as the sole presses, coloured by a few broad resonances
+// at random places between `from` and `to`. No two contacts are alike.
+struct Colour {
+    float from, to, tilt;
+    int count;
+    float q;
+};
+void addPress(Sample& out, Random& random, float at, float rise, float fall, Colour c, float level) {
+    const float length = rise + fall * 6;
+    reserve(out, at + length);
+    struct Resonance {
+        Filter left, right;
+        float gain;
+    };
+    std::vector<Resonance> resonances;
+    for (int i = 0; i < c.count; ++i) {
+        const float hz = c.from * std::pow(c.to / c.from, (float(i) + random.unit()) / float(c.count));
+        const float q = c.q * random.range(0.7f, 1.4f), right = hz * random.range(0.96f, 1.04f);
+        resonances.push_back({Filter(hz, q), Filter(right, q), std::pow(hz / c.from, -c.tilt) * random.range(0.45f, 1.3f)});
+    }
+    Wander uneven(60);
+    for (size_t i = 0, begin = samples(at); i < samples(length); ++i) {
+        const float t = float(i) / kSampleRate;
+        const float shape = t < rise ? hump(t / rise * 0.5f) : std::exp(-(t - rise) / fall);
+        const float envelope = level * shape * std::exp(0.5f * uneven(random));
+        const float shared = random.noise(), left = shared + 0.35f * random.noise(), right = shared + 0.35f * random.noise();
+        Stereo x;
+        for (Resonance& r : resonances) x += Stereo{r.left(left).band, r.right(right).band} * r.gain;
+        out[begin + i] += x * envelope;
+    }
+}
+
+// The first echoes of the place. Without them a contact sounds as if it happened inside the head.
+void addEchoes(Sample& out, Random& random, float level) {
+    const Sample dry = out;
+    reserve(out, float(dry.size()) / kSampleRate + 0.06f);
+    for (const float at : {0.0073f, 0.0127f, 0.0211f, 0.0334f, 0.047f}) {
+        LowPass left(2400 - at * 30000), right(2400 - at * 30000);
+        const size_t toLeft = samples(at * random.range(0.9f, 1.1f)), toRight = samples(at * random.range(0.95f, 1.2f));
+        const float gain = level * std::exp(-at / 0.03f);
+        for (size_t i = 0; i < dry.size(); ++i) {
+            if (i + toLeft < out.size()) out[i + toLeft].left += left(dry[i].left) * gain;
+            if (i + toRight < out.size()) out[i + toRight].right += right(dry[i].right) * gain;
+        }
+    }
+}
+
+void soften(Sample& out, float hz) {
+    LowPass left(hz), right(hz);
+    for (Stereo& s : out) s = {left(s.left), right(s.right)};
 }
 
 constexpr Mode kMetal[] = {{212, 0.11f, 0.5f}, {487, 0.16f, 0.42f}, {811, 0.13f, 0.32f}, {1379, 0.1f, 0.22f},
@@ -86,74 +138,34 @@ constexpr Mode kMetal[] = {{212, 0.11f, 0.5f}, {487, 0.16f, 0.42f}, {811, 0.13f,
 constexpr Mode kGlass[] = {{640, 0.03f, 0.3f}, {1730, 0.05f, 0.3f}, {2890, 0.045f, 0.26f}, {4310, 0.035f, 0.18f}, {6120, 0.025f, 0.1f}};
 constexpr Mode kWood[] = {{138, 0.045f, 0.8f}, {251, 0.04f, 0.65f}, {437, 0.03f, 0.4f}, {792, 0.02f, 0.22f}, {1310, 0.012f, 0.12f}};
 
-// One contact of a shoe. `weight` 1 is a normal step.
-void addFoot(Sample& out, Random& random, bhop::bmap::SurfaceKind kind, float at, float weight) {
-    const float pitch = random.range(0.92f, 1.08f) / std::pow(weight, 0.25f);
+// A soft rubber sole. Stone only takes the contact, the other surfaces also answer a little.
+Sample makeLanding(Random& random, bhop::bmap::SurfaceKind kind, float size, float gap) {
+    Sample out;
+    addWeight(out, 0, 0.012f, 95 * size, 1.1f, 1.1f);
+    addPress(out, random, 0, 0.003f, 0.016f, {190 * size, 1500, 0.75f, 6, 2.2f}, 0.9f);
+    addPress(out, random, gap, 0.005f, 0.02f, {160 * size, 1100, 0.8f, 5, 2}, 0.5f);  // the other foot
     using enum bhop::bmap::SurfaceKind;
     switch (kind) {
-        case Stone:
-            addThud(out, at, 150 * pitch, 72 * pitch, 0.028f, 0.55f * weight);
-            addNoise(out, random, at, 340 * pitch, 0.9f, 0.022f, 0.9f * weight);
-            addNoise(out, random, at, 2600 * pitch, 0.8f, 0.007f, 0.35f * weight);
-            addGrit(out, random, at + 0.012f, 0.07f, 3400 * pitch, 0.5f * weight);
-            break;
-        case Metal:
-            addThud(out, at, 170 * pitch, 95 * pitch, 0.03f, 0.35f * weight);
-            addNoise(out, random, at, 520 * pitch, 0.8f, 0.018f, 0.5f * weight);
-            addModes(out, random, at, kMetal, pitch, 0.3f * weight);
-            addNoise(out, random, at, 3900 * pitch, 0.8f, 0.006f, 0.25f * weight);
-            break;
-        case Glass:
-            addThud(out, at, 190 * pitch, 120 * pitch, 0.022f, 0.35f * weight);
-            addNoise(out, random, at, 900 * pitch, 0.9f, 0.012f, 0.5f * weight);
-            addModes(out, random, at, kGlass, pitch, 0.22f * weight);
-            addNoise(out, random, at, 5200 * pitch, 0.9f, 0.004f, 0.2f * weight);
-            break;
-        case Wood:
-            addNoise(out, random, at, 280 * pitch, 1.0f, 0.02f, 0.45f * weight);
-            addModes(out, random, at, kWood, pitch, 0.6f * weight);
-            addNoise(out, random, at, 1900 * pitch, 0.8f, 0.006f, 0.25f * weight);
-            break;
+        case Stone: break;
+        case Metal: addModes(out, random, 0, kMetal, size, 0.12f); break;
+        case Glass: addModes(out, random, 0, kGlass, size, 0.12f); break;
+        case Wood: addModes(out, random, 0, kWood, size, 0.2f); break;
     }
-}
-
-Sample makeStep(Random& random, bhop::bmap::SurfaceKind kind) {
-    Sample out;
-    addFoot(out, random, kind, 0, 1);
-    addFoot(out, random, kind, random.range(0.055f, 0.085f), random.range(0.35f, 0.5f));  // heel, then toe
+    addEchoes(out, random, 0.3f);
+    soften(out, 2600);
     normalise(out, 0.8f);
-    fadeEdges(out, 0.0004f, 0.02f);
+    fadeEdges(out, 0.0008f, 0.03f);
     return out;
 }
 
-Sample makeLanding(Random& random, bhop::bmap::SurfaceKind kind) {
+// The sole leaving the ground again.
+Sample makeJump(Random& random, float size) {
     Sample out;
-    addFoot(out, random, kind, 0, 1.5f);
-    addFoot(out, random, kind, random.range(0.012f, 0.024f), 1.2f);  // the other foot
-    addNoise(out, random, 0.01f, 700, 0.6f, 0.05f, 0.18f, 0.012f);    // clothes
-    addGrit(out, random, 0.03f, 0.12f, 2600, 0.25f);
-    normalise(out, 0.85f);
-    fadeEdges(out, 0.0004f, 0.03f);
-    return out;
-}
-
-Sample makeJump(Random& random) {
-    Sample out;
-    addNoise(out, random, 0, 260 * random.range(0.9f, 1.1f), 0.9f, 0.026f, 0.6f, 0.003f);  // pushing off
-    addGrit(out, random, 0, 0.05f, 2300 * random.range(0.9f, 1.1f), 0.35f);
-    // A short rush of cloth and air that rises as the body goes up.
-    const float length = 0.2f;
-    reserve(out, length);
-    Filter left, right;
-    for (size_t i = 0; i < samples(length); ++i) {
-        const float t = float(i) / float(samples(length));
-        const float hz = 500 + 900 * t;
-        left.set(hz, 0.8f), right.set(hz * 1.1f, 0.8f);
-        const float envelope = 0.3f * std::sin(std::numbers::pi_v<float> * std::pow(t, 0.55f));
-        out[i] += Stereo{left(random.noise()).band, right(random.noise()).band} * envelope;
-    }
-    normalise(out, 0.6f);
-    fadeEdges(out, 0.001f, 0.02f);
+    addPress(out, random, 0, 0.012f, 0.022f, {200 * size, 1300, 0.8f, 5, 2}, 0.8f);
+    addEchoes(out, random, 0.3f);
+    soften(out, 2200);
+    normalise(out, 0.8f);
+    fadeEdges(out, 0.0008f, 0.03f);
     return out;
 }
 
@@ -222,12 +234,14 @@ void addBell(Sample& out, float at, float midi, float level, float decay, float 
 SoundBank makeSounds() {
     SoundBank bank;
     Random random(20261223);
-    for (int s = 0; s < kSurfaces; ++s)
-        for (int v = 0; v < kVariations; ++v) {
-            bank.step[size_t(s)][size_t(v)] = makeStep(random, bhop::bmap::SurfaceKind(s));
-            bank.land[size_t(s)][size_t(v)] = makeLanding(random, bhop::bmap::SurfaceKind(s));
+    for (size_t s = 0; s < kSurfaces; ++s) {
+        Random foot(20261226 + uint32_t(s));
+        for (size_t v = 0; v < kVariations; ++v) {
+            const float size = foot.range(0.93f, 1.07f), gap = foot.range(0.016f, 0.03f);
+            bank.land[s][v] = makeLanding(foot, bhop::bmap::SurfaceKind(s), size, gap);
+            if (s == 0) bank.jump[v] = makeJump(foot, size);
         }
-    for (Sample& j : bank.jump) j = makeJump(random);
+    }
 
     addThud(bank.thump, 0, 110, 42, 0.09f, 1);
     addNoise(bank.thump, random, 0, 120, 0.8f, 0.05f, 0.5f, 0.004f);
