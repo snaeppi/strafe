@@ -1,0 +1,21 @@
+Counter-Strike: Source dedicated server, app 232330, build 27426644, PatchVersion 11345315 (32-bit Linux binary under QEMU, no network)
+Metamod:Source 1.12.0-git1231, SourceMod 1.12.0-git7268
+Recorded 2026-12-23. Server tick 0.015 s. Recordings with 100tick in the name ran the movement code with a 0.01 s step.
+Subject: fake client with a knife (run speed 250, m_flMaxspeed 260).
+Changed per recording by name prefix: stock (as listed), bhop (sv_airaccelerate 1000), surf (150);
+bhop and surf also set sv_enablebunnyhopping 1, sv_autobunnyhopping 1 and clear stamina before every tick.
+
+Stock movement cvars:
+sv_gravity "800"
+sv_stopspeed "75"
+sv_accelerate "5"
+sv_airaccelerate "10"
+sv_wateraccelerate "10"
+sv_friction "4"
+sv_bounce "0"
+sv_maxvelocity "3500"
+sv_stepsize "18"
+sv_autobunnyhopping "0"
+sv_enablebunnyhopping "0"
+sv_cheats "1"
+sv_lan "1"

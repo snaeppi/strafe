@@ -1,0 +1,142 @@
+{
+  "Travertine009": {
+    "url": "https://ambientcg.com/get?file=Travertine009_2K-JPG.zip",
+    "page": "https://ambientcg.com/a/Travertine009",
+    "licence": "CC0-1.0",
+    "sha256": "927ca19b99e32ed65be9ae1e4c572a6c4809dc41a8b6026c76338a0359b16959",
+    "bytes": 9116254
+  },
+  "Concrete034": {
+    "url": "https://ambientcg.com/get?file=Concrete034_2K-JPG.zip",
+    "page": "https://ambientcg.com/a/Concrete034",
+    "licence": "CC0-1.0",
+    "sha256": "fafd7cd3aee2b703abbb12b7810ef565ab76ac7ea3b1ea9a73b088e423e670b3",
+    "bytes": 10598720
+  },
+  "Plaster001": {
+    "url": "https://ambientcg.com/get?file=Plaster001_2K-JPG.zip",
+    "page": "https://ambientcg.com/a/Plaster001",
+    "licence": "CC0-1.0",
+    "sha256": "9894765632cfa0feb3349b581825a9c224dee9efa1cebb8aba63bd1c7bc9fc3c",
+    "bytes": 26140483
+  },
+  "Granite002A": {
+    "url": "https://ambientcg.com/get?file=Granite002A_2K-JPG.zip",
+    "page": "https://ambientcg.com/a/Granite002A",
+    "licence": "CC0-1.0",
+    "sha256": "6348e1e1f1580eee91d5759cf6c546f34ddcf344024b55e65c9393038f8bdf9d",
+    "bytes": 12172455
+  },
+  "Marble012": {
+    "url": "https://ambientcg.com/get?file=Marble012_2K-JPG.zip",
+    "page": "https://ambientcg.com/a/Marble012",
+    "licence": "CC0-1.0",
+    "sha256": "585c73d1e2dc8747074ef4fa4027795e3556fbe0fa43362c90c90b633f6956db",
+    "bytes": 14792073
+  },
+  "wood_textured_concrete_color": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_textured_concrete/wood_textured_concrete_diff_2k.jpg",
+    "page": "https://polyhaven.com/a/wood_textured_concrete",
+    "licence": "CC0-1.0",
+    "sha256": "c37f3d6b3f1ef99b4053cbb9629bffb0f938cc40d726f70acb80e309dbb3882f",
+    "bytes": 2416133
+  },
+  "wood_textured_concrete_normal": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_textured_concrete/wood_textured_concrete_nor_gl_2k.jpg",
+    "page": "https://polyhaven.com/a/wood_textured_concrete",
+    "licence": "CC0-1.0",
+    "sha256": "87a9aec54c2d20ea283be1c296d1d50289ad726f59ac9e3171cc27694f47885c",
+    "bytes": 3110818
+  },
+  "wood_textured_concrete_rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_textured_concrete/wood_textured_concrete_rough_2k.jpg",
+    "page": "https://polyhaven.com/a/wood_textured_concrete",
+    "licence": "CC0-1.0",
+    "sha256": "e4ef8a79a985df46dd04e9113e02cb8dffe72c79af24cce95c577a2f49f08516",
+    "bytes": 1609932
+  },
+  "oak_veneer_01_color": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_veneer_01/oak_veneer_01_diff_2k.jpg",
+    "page": "https://polyhaven.com/a/oak_veneer_01",
+    "licence": "CC0-1.0",
+    "sha256": "0718c2e1a209afe6138ccb41d70e1a18cd825d1e73db33ad7cf80806fa9ce5a4",
+    "bytes": 2831117
+  },
+  "oak_veneer_01_normal": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_veneer_01/oak_veneer_01_nor_gl_2k.jpg",
+    "page": "https://polyhaven.com/a/oak_veneer_01",
+    "licence": "CC0-1.0",
+    "sha256": "e74a9d3ddcd86473a21815a28464f4dac4ceb8f86e7f170226dede8ed70d8eb9",
+    "bytes": 2429019
+  },
+  "oak_veneer_01_rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_veneer_01/oak_veneer_01_rough_2k.jpg",
+    "page": "https://polyhaven.com/a/oak_veneer_01",
+    "licence": "CC0-1.0",
+    "sha256": "5c81718ee172299c44e0754fadbe652758b6feed05a8fd88be6efff5aa70ca1e",
+    "bytes": 3968436
+  },
+  "kloofendal_48d_partly_cloudy_puresky": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/kloofendal_48d_partly_cloudy_puresky_8k.hdr",
+    "page": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "licence": "CC0-1.0",
+    "sha256": "30ff6bb1eec58c11b52254e89b5dc39aaf756dd332c9a14a4976d68f23feaa71",
+    "bytes": 74844926
+  },
+  "table_mountain_1_puresky": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/table_mountain_1_puresky_8k.hdr",
+    "page": "https://polyhaven.com/a/table_mountain_1_puresky",
+    "licence": "CC0-1.0",
+    "sha256": "fa4e4d04ac82f4c79e6054e37e86120f4b9ae8cbf4acb24c84993d7813224777",
+    "bytes": 68847988
+  },
+  "sunflowers_puresky": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/sunflowers_puresky_8k.hdr",
+    "page": "https://polyhaven.com/a/sunflowers_puresky",
+    "licence": "CC0-1.0",
+    "sha256": "1e7f02404d55a96bbe80f162cf4a77676d3159f2f813fd62284942b70a685920",
+    "bytes": 76293780
+  },
+  "qwantani_late_afternoon_puresky": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/qwantani_late_afternoon_puresky_8k.hdr",
+    "page": "https://polyhaven.com/a/qwantani_late_afternoon_puresky",
+    "licence": "CC0-1.0",
+    "sha256": "33c84d2d77b79836ceb3dca0e81eedd29107e189d7a79b6b513bc64eb1fd65dd",
+    "bytes": 68619677
+  },
+  "wasteland_clouds_puresky": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/wasteland_clouds_puresky_8k.hdr",
+    "page": "https://polyhaven.com/a/wasteland_clouds_puresky",
+    "licence": "CC0-1.0",
+    "sha256": "7d5bcce385925f13cf306d2ab248157a0d42a3974257917fd4a9e35f89d80d61",
+    "bytes": 63706314
+  },
+  "drackenstein_quarry_puresky": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/drackenstein_quarry_puresky_8k.hdr",
+    "page": "https://polyhaven.com/a/drackenstein_quarry_puresky",
+    "licence": "CC0-1.0",
+    "sha256": "11088a9d497c49ec802d17aa9c234313bffb8c5d84d49fc564de4cfae92a6013",
+    "bytes": 69055717
+  },
+  "cliff_side_color": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cliff_side/cliff_side_diff_2k.jpg",
+    "page": "https://polyhaven.com/a/cliff_side",
+    "licence": "CC0-1.0",
+    "sha256": "bc6f92d72eb6383ecc3a1094ed9f5b37efb36ccf83cf29699bb5990e6775afee",
+    "bytes": 3387348
+  },
+  "cliff_side_normal": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cliff_side/cliff_side_nor_gl_2k.jpg",
+    "page": "https://polyhaven.com/a/cliff_side",
+    "licence": "CC0-1.0",
+    "sha256": "eec5c0bb3daa1ad72f0f9c1d19caf78e84dfedcf3283b35b5a5dcf163718025f",
+    "bytes": 3585856
+  },
+  "cliff_side_rough": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cliff_side/cliff_side_rough_2k.jpg",
+    "page": "https://polyhaven.com/a/cliff_side",
+    "licence": "CC0-1.0",
+    "sha256": "7fd4f6d289b1b44c812533eaea7802e640dda55070b9746025a9d33117a1bd1f",
+    "bytes": 1765122
+  }
+}

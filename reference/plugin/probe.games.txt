@@ -1,0 +1,29 @@
+"Games"
+{
+	"cstrike"
+	{
+		"Signatures"
+		{
+			"gpGlobals"
+			{
+				"library"	"server"
+				"linux"		"@gpGlobals"
+			}
+		}
+		"Addresses"
+		{
+			"gpGlobals"
+			{
+				"signature"	"gpGlobals"
+				"read"		"0"
+			}
+		}
+		"Offsets"
+		{
+			"interval_per_tick"
+			{
+				"linux"		"28"
+			}
+		}
+	}
+}
