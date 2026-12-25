@@ -1,13 +1,11 @@
-# Strafe
+![Strafe](docs/images/banner.jpg)
 
 Strafe is a native macOS game about bunny hopping and surfing with the movement of Counter-Strike: Source.
 It is single-player. You race your own best time and its ghost.
 
-![Hopping over the sea in Solstice](docs/images/solstice.jpg)
-
-| ![Surfing a long ramp in Meridian](docs/images/meridian.jpg) | ![Blocks in the pool of Threshold](docs/images/threshold.jpg) |
+| ![Hopping over the sea in Solstice](docs/images/solstice.jpg) | ![Blocks in the pool of Threshold](docs/images/threshold.jpg) |
 |---|---|
-| Meridian, a surf map | Threshold, the map for beginners |
+| Solstice, a bhop map | Threshold, the map for beginners |
 
 - **The movement is measured.** 183 recordings from a real CS:S server run as a test against the game's own movement
   code. One tick in all of them differs, on purpose. [docs/movement-spec.md](docs/movement-spec.md) describes the rules.
