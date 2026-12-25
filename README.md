@@ -15,12 +15,17 @@ It is single-player. You race your own best time and its ghost.
 
 ## Install
 
-You need a Mac with Apple silicon and macOS 26.
+You need a Mac with Apple silicon and macOS 26 or newer.
 
 1. Download `Strafe.zip` from the [releases](https://github.com/snaeppi/strafe/releases) and open it.
-2. Move `Strafe.app` to the Applications folder.
-3. Open it. macOS refuses the first time, because the app is not notarized by Apple.
-4. Open **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**.
+2. Move `Strafe.app` to the Applications folder and open it.
+3. macOS says that it could not verify Strafe. Click **Done**.
+4. Open **System Settings > Privacy & Security**, scroll down to **Security**, and click **Open Anyway**.
+5. macOS asks once more. Click **Open Anyway** again. The blue button would move the app to the Trash.
+
+**Why does macOS warn you?** Apple only checks apps from members of its paid developer program, and Strafe is not one of
+them. The message means that Apple has not checked the app, not that it found something. All of the code is in this
+repository, and you can [build the app yourself](#build). macOS asks only the first time.
 
 ## Play
 
