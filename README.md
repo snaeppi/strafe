@@ -1,5 +1,3 @@
-<img src="docs/images/icon.png" width="128" alt="The Strafe app icon">
-
 # Strafe
 
 Strafe is a native macOS game about bunny hopping and surfing with the movement of Counter-Strike: Source.
